@@ -23,7 +23,7 @@ speakers.json
 ref_audios
 tools/AP_BWE_main/24kto48k/*
 !tools/AP_BWE_main/24kto48k/readme.txt
-
+pretrained_models/
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
@@ -198,3 +198,6 @@ cython_debug/
 
 # PyPI configuration file
 .pypirc
+SoVITS_weights_v4/三月七_ZH/三月七_ZH_e10_s2090_l32.pth
+SoVITS_weights_v4/三月七_ZH/三月七_ZH-e10.ckpt
+SoVITS_weights_v4/三月七_ZH/reference_audios/中文/emotions/【默认】那就是裂界侵蚀的痕迹越弱，附近的情况就会越安全！.wav

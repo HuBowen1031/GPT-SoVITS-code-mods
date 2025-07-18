@@ -5,13 +5,14 @@
 全部按中文识别
 全部按英文识别
 全部按日文识别
+在2025.6.27进行更改。修复了若干导致API无法正常工作的bug。
 """
 
-import logging
-import traceback
-import warnings
+import logging #日志
+import traceback #异常追踪
+import warnings #警告
 
-import torchaudio
+import torchaudio #音频处理
 
 logging.getLogger("markdown_it").setLevel(logging.ERROR)
 logging.getLogger("urllib3").setLevel(logging.ERROR)
@@ -47,17 +48,30 @@ pretrained_sovits_name = [
     "GPT_SoVITS/pretrained_models/gsv-v2final-pretrained/s2G2333k.pth",
     "GPT_SoVITS/pretrained_models/s2Gv3.pth",
     "GPT_SoVITS/pretrained_models/gsv-v4-pretrained/s2Gv4.pth",
+    "GPT_SoVITS/pretrained_models/march-e10.pth",
+    "GPT_SoVITS/pretrained_models/vivian-e10.pth",
+    "GPT_SoVITS/pretrained_models/belle-e10.pth",
+    "GPT_SoVITS/pretrained_models/furina-e10.pth",
+    "GPT_SoVITS/pretrained_models/kfk-e10.pth",
+    "GPT_SoVITS/pretrained_models/silver_wolf-e10.pth",  #崩铁-银狼  
 ]
 pretrained_gpt_name = [
     "GPT_SoVITS/pretrained_models/s1bert25hz-2kh-longer-epoch=68e-step=50232.ckpt",
     "GPT_SoVITS/pretrained_models/gsv-v2final-pretrained/s1bert25hz-5kh-longer-epoch=12-step=369668.ckpt",
     "GPT_SoVITS/pretrained_models/s1v3.ckpt",
     "GPT_SoVITS/pretrained_models/s1v3.ckpt",
+    "GPT_SoVITS/pretrained_models/march-e10.ckpt", #星铁-三月七
+    "GPT_SoVITS/pretrained_models/vivian-e10.ckpt",#绝区零-薇薇安
+    "GPT_SoVITS/pretrained_models/belle-e10.ckpt",#绝区零-铃
+    "GPT_SoVITS/pretrained_models/furina-e10.ckpt",  #原神-芙宁娜
+    "GPT_SoVITS/pretrained_models/kfk-e10.ckpt", #星铁-卡夫卡
+    "GPT_SoVITS/pretrained_models/silver_wolf-e10.ckpt",  #崩铁-银狼
 ]
 
+override_mps = True
 
 _ = [[], []]
-for i in range(4):
+for i in range(len(pretrained_gpt_name)): #记得同步更改两个列表不然会出错！
     if os.path.exists(pretrained_gpt_name[i]):
         _[0].append(pretrained_gpt_name[i])
     if os.path.exists(pretrained_sovits_name[i]):
@@ -135,12 +149,27 @@ language = os.environ.get("language", "Auto")
 language = sys.argv[-1] if sys.argv[-1] in scan_language_list() else language
 i18n = I18nAuto(language=language)
 
-# os.environ['PYTORCH_ENABLE_MPS_FALLBACK'] = '1'  # 确保直接启动推理UI时也能够设置。
+
+'''
+LEGACY CODE
+
+os.environ['PYTORCH_ENABLE_MPS_FALLBACK'] = '1'  # 确保直接启动推理UI时也能够设置。
 
 if torch.cuda.is_available():
     device = "cuda"
 else:
     device = "cpu"
+'''
+
+os.environ['PYTORCH_ENABLE_MPS_FALLBACK'] = '1' 
+if torch.backends.mps.is_available() and not override_mps:
+    device = "mps"
+else:
+    if torch.cuda.is_available():
+        device = "cuda"
+    else:
+        device = "cpu"
+print("Using device:", device)
 
 dict_language_v1 = {
     i18n("中文"): "all_zh",  # 全部按中文识别
@@ -350,7 +379,7 @@ def change_sovits_weights(sovits_path, prompt_language=None, text_language=None)
         prompt_language_update,
         text_update,
         text_language_update,
-        {"__type__": "update", "visible": visible_sample_steps, "value":32 if model_version=="v3"else 8,"choices":[4, 8, 16, 32,64,128]if model_version=="v3"else [4, 8, 16, 32]},
+        {"__type__": "update", "visible": visible_sample_steps, "value":32 if model_version=="v3"else 8,"choices":[4, 8, 16, 32,64,128]if model_version=="v3"else [4, 8, 16, 32]}, #very robust,shouldn't have any problems at all
         {"__type__": "update", "visible": visible_inp_refs},
         {"__type__": "update", "value": False, "interactive": True if model_version not in v3v4set else False},
         {"__type__": "update", "visible": True if model_version =="v3" else False},
@@ -857,8 +886,20 @@ def get_tts_wav(
                     break
                 idx += chunk_len
                 fea = torch.cat([fea_ref, fea_todo_chunk], 2).transpose(2, 1)
+                try:
+                    # 将 sample_steps 转换为整数
+                    steps = int(sample_steps)
+                except ValueError:
+                    # 如果转换失败，使用默认值 8
+                    steps = 8
+                    print(f"警告：sample_steps 参数无效，已使用默认值 {steps}")
+
                 cfm_res = vq_model.cfm.inference(
-                    fea, torch.LongTensor([fea.size(1)]).to(fea.device), mel2, sample_steps, inference_cfg_rate=0
+                    fea,
+                    torch.LongTensor([fea.size(1)]).to(fea.device),
+                    mel2,
+                    n_timesteps=steps,
+                    inference_cfg_rate=0
                 )
                 cfm_res = cfm_res[:, :, mel2.shape[2] :]
                 mel2 = cfm_res[:, :, -T_min:]
