@@ -55,6 +55,7 @@ pretrained_sovits_name = [
     "GPT_SoVITS/pretrained_models/furina-e10.pth",
     "GPT_SoVITS/pretrained_models/kfk-e10.pth",
     "GPT_SoVITS/pretrained_models/silver_wolf-e10.pth",  #崩铁-银狼  
+    "GPT_SoVITS/pretrained_models/wanye-e10.pth",
 ]
 pretrained_gpt_name = [
     "GPT_SoVITS/pretrained_models/s1bert25hz-2kh-longer-epoch=68e-step=50232.ckpt",
@@ -67,6 +68,7 @@ pretrained_gpt_name = [
     "GPT_SoVITS/pretrained_models/furina-e10.ckpt",  #原神-芙宁娜
     "GPT_SoVITS/pretrained_models/kfk-e10.ckpt", #星铁-卡夫卡
     "GPT_SoVITS/pretrained_models/silver_wolf-e10.ckpt",  #崩铁-银狼
+    "GPT_SoVITS/pretrained_models/wanye-e10.ckpt",
 ]
 
 override_mps = True
